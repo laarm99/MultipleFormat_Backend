@@ -65,7 +65,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// SPA: el frontend publicado vive en wwwroot; cualquier ruta que no sea /api devuelve index.html
-app.MapFallbackToFile("{*path:regex(^(?!api(/|$)).*)}", "index.html");
+// SPA: el frontend publicado vive en wwwroot; solo rutas sin extension y que no sean /api devuelven index.html
+app.MapFallbackToFile("{*path:regex(^(?!api(/|$))[^.]*$)}", "index.html");
 
 app.Run();

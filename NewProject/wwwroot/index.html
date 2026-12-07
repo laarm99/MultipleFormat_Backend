@@ -2,11 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/Dev/DotNet/favicon.png" />
+    <script>
+      // Con base './' los assets son relativos; fija la raiz de la app para que funcionen tambien en rutas profundas.
+      (function () {
+        var m = location.pathname.match(/^\/(dev\/dotnet|dotnet)(?=\/|$)/i);
+        if (m) document.write('<base href="' + m[0] + '/">');
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="./favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MultiFormat</title>
-    <script type="module" crossorigin src="/Dev/DotNet/assets/index-C2dXdVwT.js"></script>
-    <link rel="stylesheet" crossorigin href="/Dev/DotNet/assets/index-BjITn-Iq.css">
+    <script type="module" crossorigin src="./assets/index-DThu04Mi.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BjITn-Iq.css">
   </head>
   <body>
     <div id="root"></div>
