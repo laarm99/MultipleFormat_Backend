@@ -12,11 +12,13 @@ namespace MultipleFormat.Application.Modules.TimesAdjustmentRequest
     {
         private readonly MultipleFormatDbContext _ctx;
         private readonly FormRequestApprovalService _approvalService;
+        private readonly NewProject.Application.Common.Email.RequestNotifier _notifier;
 
-        public TimeAdjustmentRequestService(MultipleFormatDbContext ctx, FormRequestApprovalService approvalService)
+        public TimeAdjustmentRequestService(MultipleFormatDbContext ctx, FormRequestApprovalService approvalService, NewProject.Application.Common.Email.RequestNotifier notifier)
         {
             _ctx = ctx;
             _approvalService = approvalService;
+            _notifier = notifier;
         }
 
         public async Task<ServiceResult<int>> CreateTimeAdjustmentRequest(TimeAdjustmentCreateRequestDTO dto, int employeeId, int createdById, CancellationToken cancellationToken = default)
@@ -61,6 +63,7 @@ namespace MultipleFormat.Application.Modules.TimesAdjustmentRequest
                 return ServiceResult<int>.InternalServerError("Error saving time adjustment request.");
             }
 
+            await _notifier.NotifyCreatedAsync(formRequestData.Id, cancellationToken);
             return ServiceResult<int>.Success(formRequestData.Id);
         }
 

@@ -15,15 +15,18 @@ namespace MultipleFormat.Application.Modules.PermissionsRequest
         private readonly MultipleFormatDbContext _ctx;
         private readonly FormRequestApprovalService _approvalService;
         private readonly NewProject.Application.Common.Storage.AttachmentStorage _attachments;
+        private readonly NewProject.Application.Common.Email.RequestNotifier _notifier;
 
         public PermissionRequestService(
             MultipleFormatDbContext ctx,
             FormRequestApprovalService approvalService,
-            NewProject.Application.Common.Storage.AttachmentStorage attachments)
+            NewProject.Application.Common.Storage.AttachmentStorage attachments,
+            NewProject.Application.Common.Email.RequestNotifier notifier)
         {
             _ctx = ctx;
             _approvalService = approvalService;
             _attachments = attachments;
+            _notifier = notifier;
         }
 
         public async Task<ServiceResult<int>> CreatePermissionRequest(PermissionCreateRequestDTO dto, int createdById, CancellationToken cancellationToken = default)
@@ -81,6 +84,7 @@ namespace MultipleFormat.Application.Modules.PermissionsRequest
             await _ctx.SaveChangesAsync(cancellationToken);
 
             await _attachments.SaveAsync(formRequestData.Id, dto.Attachments, cancellationToken);
+            await _notifier.NotifyCreatedAsync(formRequestData.Id, cancellationToken);
 
             return ServiceResult<int>.Success(formRequestData.Id);
         }

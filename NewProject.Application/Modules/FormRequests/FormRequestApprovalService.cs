@@ -10,10 +10,12 @@ namespace MultipleFormat.Application.Modules.FormRequests
     public class FormRequestApprovalService
     {
         private readonly MultipleFormatDbContext _ctx;
+        private readonly NewProject.Application.Common.Email.RequestNotifier _notifier;
 
-        public FormRequestApprovalService(MultipleFormatDbContext ctx)
+        public FormRequestApprovalService(MultipleFormatDbContext ctx, NewProject.Application.Common.Email.RequestNotifier notifier)
         {
             _ctx = ctx;
+            _notifier = notifier;
         }
 
         public async Task<int?> ResolveApproverIdAsync(
@@ -151,6 +153,7 @@ namespace MultipleFormat.Application.Modules.FormRequests
             }
 
             await _ctx.SaveChangesAsync(cancellationToken);
+            await _notifier.NotifyDecisionAsync(formRequestId, targetStatus, cancellationToken);
             return ServiceResult<bool>.Success(true);
         }
     }

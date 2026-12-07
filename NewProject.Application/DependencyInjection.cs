@@ -33,7 +33,26 @@ namespace NewProject.Application
             services.AddScoped<FormRequestService>();
             services.AddScoped<FormRequestApprovalService>();
             services.AddScoped<FormRequestAdminService>();
-            services.AddScoped<NewProject.Application.Common.Email.IEmailService, NewProject.Application.Common.Email.LoggingEmailService>();
+            services.AddSingleton<Microsoft.Extensions.Options.IOptions<NewProject.Application.Common.Email.EmailOptions>>(sp =>
+            {
+                var s = sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>().GetSection("Email");
+                var o = new NewProject.Application.Common.Email.EmailOptions
+                {
+                    Enabled = bool.TryParse(s["Enabled"], out var en) && en,
+                    Host = s["Host"] ?? string.Empty,
+                    Port = int.TryParse(s["Port"], out var port) ? port : 25,
+                    EnableSsl = bool.TryParse(s["EnableSsl"], out var ssl) && ssl,
+                    UserName = s["UserName"],
+                    Password = s["Password"],
+                    From = s["From"] ?? string.Empty,
+                    FromDisplayName = s["FromDisplayName"] ?? "MultiFormat",
+                    TestRecipient = s["TestRecipient"],
+                    AppUrl = s["AppUrl"] ?? "https://juainet1/DotNet/"
+                };
+                return Microsoft.Extensions.Options.Options.Create(o);
+            });
+            services.AddScoped<NewProject.Application.Common.Email.RequestNotifier>();
+            services.AddScoped<NewProject.Application.Common.Email.IEmailService, NewProject.Application.Common.Email.SmtpEmailService>();
             services.AddScoped<SupervisorService>();
             services.AddScoped<UserService>();
             services.AddScoped<EmployeeSupervisorService>();

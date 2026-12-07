@@ -11,13 +11,16 @@ namespace MultipleFormat.Application.Modules.FormRequests
     {
         private readonly MultipleFormatDbContext _ctx;
         private readonly NewProject.Application.Common.Storage.AttachmentStorage _attachments;
+        private readonly NewProject.Application.Common.Email.RequestNotifier _notifier;
 
         public FormRequestService(
             MultipleFormatDbContext ctx,
-            NewProject.Application.Common.Storage.AttachmentStorage attachments)
+            NewProject.Application.Common.Storage.AttachmentStorage attachments,
+            NewProject.Application.Common.Email.RequestNotifier notifier)
         {
             _ctx = ctx;
             _attachments = attachments;
+            _notifier = notifier;
         }
 
         public async Task<ServiceResult<PagedFormRequestResultDto>> GetVisibleAsync(
@@ -170,6 +173,7 @@ namespace MultipleFormat.Application.Modules.FormRequests
 
             formRequest.Status = RequestStatus.Cancelled;
             await _ctx.SaveChangesAsync(cancellationToken);
+            await _notifier.NotifyCancelledAsync(id, cancellationToken);
             return ServiceResult<bool>.Success(true);
         }
 

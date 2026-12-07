@@ -3,30 +3,20 @@ namespace NewProject.Application.Common.Rules
     // Reglas de fechas de las solicitudes. Deben coincidir con utils/date-rules.js del frontend.
     public static class RequestDateRules
     {
-        // La semana de nomina corta los lunes: la fecha mas antigua permitida es el lunes de la semana actual.
+        // Solo ajustes de checada. Nomina cierra los martes: el lunes aun se puede ajustar
+        // la semana anterior; del martes en adelante solo la semana en curso.
         public static DateTime EarliestAllowedDate(DateTime today)
         {
             var offset = ((int)today.DayOfWeek + 6) % 7;
-            return today.Date.AddDays(-offset);
+            var monday = today.Date.AddDays(-offset);
+            return offset == 0 ? monday.AddDays(-7) : monday;
         }
 
-        public static string? ValidateStart(DateTime date, string label, DateTime? today = null)
-        {
-            var now = (today ?? DateTime.Today).Date;
-            var earliest = EarliestAllowedDate(now);
-            return date.Date < earliest
-                ? $"{label} no puede ser anterior al {earliest:dd/MM/yyyy} (corte de nómina)."
-                : null;
-        }
+        // Vacaciones y permisos no tienen restriccion de fecha de inicio.
+        public static string? ValidateStart(DateTime date, string label, DateTime? today = null) => null;
 
         public static string? ValidateRange(DateTime start, DateTime end, DateTime returnDate, DateTime? today = null)
         {
-            var error = ValidateStart(start, "La fecha de inicio", today);
-            if (error != null)
-            {
-                return error;
-            }
-
             if (end.Date < start.Date)
             {
                 return "La fecha final no puede ser anterior a la fecha de inicio.";

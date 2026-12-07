@@ -10,12 +10,12 @@ namespace MultipleFormat.Application.Modules.FormRequests
     public class FormRequestAdminService
     {
         private readonly MultipleFormatDbContext _ctx;
-        private readonly IEmailService _emailService;
+        private readonly NewProject.Application.Common.Email.RequestNotifier _notifier;
 
-        public FormRequestAdminService(MultipleFormatDbContext ctx, IEmailService emailService)
+        public FormRequestAdminService(MultipleFormatDbContext ctx, NewProject.Application.Common.Email.RequestNotifier notifier)
         {
             _ctx = ctx;
-            _emailService = emailService;
+            _notifier = notifier;
         }
 
         public async Task<ServiceResult<bool>> CompleteAsync(
@@ -42,7 +42,7 @@ namespace MultipleFormat.Application.Modules.FormRequests
             formRequest.Status = RequestStatus.Completed;
             await _ctx.SaveChangesAsync(cancellationToken);
 
-            await NotifyCompletedAsync(formRequest.Id, formRequest.EmployeeId, cancellationToken);
+            await _notifier.NotifyCompletedAsync(formRequest.Id, cancellationToken);
             return ServiceResult<bool>.Success(true);
         }
 
@@ -177,42 +177,6 @@ namespace MultipleFormat.Application.Modules.FormRequests
                                 account.DomainUserName == userName &&
                                 role.RoleName == nameof(Roles.Admin)
                           select account.Id).AnyAsync(cancellationToken);
-        }
-
-        private async Task NotifyCompletedAsync(int formRequestId, int employeeId, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var info = await (from employee in _ctx.Employees.AsNoTracking()
-                                  where employee.Id == employeeId
-                                  select new
-                                  {
-                                      employee.FullName,
-                                      EmployeeEmail = employee.Email,
-                                      SupervisorEmail = employee.Supervisor != null ? employee.Supervisor.Email : null
-                                  }).FirstOrDefaultAsync(cancellationToken);
-
-                if (info == null) return;
-
-                var recipients = new[] { info.EmployeeEmail, info.SupervisorEmail }
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Select(x => x!)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                if (recipients.Count == 0) return;
-
-                await _emailService.SendAsync(new EmailMessage
-                {
-                    To = recipients,
-                    Subject = $"Solicitud #{formRequestId} completada",
-                    Body = $"La solicitud #{formRequestId} de {info.FullName} fue completada por Recursos Humanos."
-                }, cancellationToken);
-            }
-            catch
-            {
-                // El correo no debe revertir la finalizacion de la solicitud.
-            }
         }
     }
 }
